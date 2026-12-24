@@ -107,6 +107,7 @@
       align-items: center;
     }
     .top-logo { font-weight: 900; color: var(--cyan); font-size: 1.15rem; }
+    .sync-dot { font-size: 0.72rem; color: var(--ok); margin-left: 8px; }
     .top-right { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
 
     .wrap { max-width: 680px; margin: 0 auto; padding: 14px; }
@@ -196,7 +197,7 @@
 
   <div id="app" class="hide">
     <header class="top">
-      <div class="top-logo">BarracoNet</div>
+      <div><span class="top-logo">BarracoNet</span><span class="sync-dot" id="sync-status">● local</span></div>
       <div class="top-right">
         <span id="me"></span>
         <button type="button" class="btn-mini" id="btn-out">Sair</button>
@@ -285,51 +286,73 @@
 
     <nav class="nav">
       <button type="button" class="on" data-tab="feed">Feed</button>
-      <button type="button" data-tab="wallet">Carteira</button>
-      <button type="button" data-tab="notes">Notas</button>
+      <button type="button" class="btn-tab" data-tab="wallet">Carteira</button>
+      <button type="button" class="btn-tab" data-tab="notes">Notas</button>
     </nav>
   </div>
 
-  <script>
+  <script type="module">
     const PASS = "jeansata";
     const MEMBERS = ["Sata", "Leandro", "Welinton"];
-    const KEY = "barraconet_live_v1";
+    const LOCAL_KEY = "barraconet_live_v1";
 
-    let db = loadDB();
+    // Preencha aqui quando criar o projeto no Firebase Firestore
+    const FIREBASE_CONFIG = {
+      apiKey: "SUA_API_KEY",
+      authDomain: "SEU_PROJETO.firebaseapp.com",
+      projectId: "SEU_PROJETO",
+      storageBucket: "SEU_PROJETO.appspot.com",
+      messagingSenderId: "SEU_SENDER_ID",
+      appId: "SEU_APP_ID"
+    };
+
+    const hasFirebase =
+      FIREBASE_CONFIG.apiKey &&
+      !FIREBASE_CONFIG.apiKey.startsWith("SUA_") &&
+      FIREBASE_CONFIG.projectId &&
+      !FIREBASE_CONFIG.projectId.startsWith("SEU_");
+
+    let db = null;
+    let firestoreOps = null;
+
+    if (hasFirebase) {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const fs = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const app = initializeApp(FIREBASE_CONFIG);
+      db = fs.getFirestore(app);
+      firestoreOps = fs;
+    }
+
     let pickedUser = "Sata";
     let me = null;
     let photoData = null;
     let filterMode = "all";
+    let posts = [];
+    let debts = [];
+    let notes = [];
+    let unsubs = [];
 
-    function loadDB() {
+    function loadLocal() {
       try {
-        const raw = localStorage.getItem(KEY);
+        const raw = localStorage.getItem(LOCAL_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            posts: Array.isArray(parsed.posts) ? parsed.posts : [],
-            debts: Array.isArray(parsed.debts) ? parsed.debts : [],
-            notes: Array.isArray(parsed.notes) ? parsed.notes : []
-          };
+          const p = JSON.parse(raw);
+          posts = Array.isArray(p.posts) ? p.posts : [];
+          debts = Array.isArray(p.debts) ? p.debts : [];
+          notes = Array.isArray(p.notes) ? p.notes : [];
         }
       } catch (e) {}
-      return { posts: [], debts: [], notes: [] };
     }
 
-    function saveDB() {
-      localStorage.setItem(KEY, JSON.stringify(db));
+    function saveLocal() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify({ posts, debts, notes }));
     }
 
     function money(n) {
       return Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
-
     function esc(s) {
-      return String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     document.querySelectorAll(".u-btn").forEach(b => {
@@ -340,25 +363,61 @@
       });
     });
 
+    function setSyncLabel(text, color) {
+      const el = document.getElementById("sync-status");
+      el.textContent = text;
+      el.style.color = color;
+    }
+
+    function startSync() {
+      unsubs.forEach(fn => fn());
+      unsubs = [];
+
+      if (!db || !firestoreOps) {
+        loadLocal();
+        setSyncLabel("● local", "var(--warn)");
+        renderAll();
+        return;
+      }
+
+      const { collection, onSnapshot, query, orderBy } = firestoreOps;
+      setSyncLabel("● ao vivo", "var(--ok)");
+
+      unsubs.push(onSnapshot(query(collection(db, "barraco_posts"), orderBy("createdAt", "desc")), snap => {
+        posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderFeed();
+      }, () => setSyncLabel("● erro nuvem", "var(--err)")));
+
+      unsubs.push(onSnapshot(query(collection(db, "barraco_debts"), orderBy("createdAt", "desc")), snap => {
+        debts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderSummary();
+        renderDebts();
+      }, () => setSyncLabel("● erro nuvem", "var(--err)")));
+
+      unsubs.push(onSnapshot(query(collection(db, "barraco_notes"), orderBy("createdAt", "desc")), snap => {
+        notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderNotes();
+      }, () => setSyncLabel("● erro nuvem", "var(--err)")));
+    }
+
     function login() {
       const p = document.getElementById("pass").value.trim();
       const err = document.getElementById("err");
-      if (p !== PASS) {
-        err.textContent = "Senha inválida.";
-        return;
-      }
+      if (p !== PASS) { err.textContent = "Senha inválida."; return; }
       err.textContent = "";
       me = pickedUser;
       document.getElementById("me").textContent = me;
       document.getElementById("login").classList.add("hide");
       document.getElementById("app").classList.remove("hide");
-      render();
+      startSync();
     }
 
     document.getElementById("btn-login").addEventListener("click", login);
     document.getElementById("pass").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
 
     document.getElementById("btn-out").addEventListener("click", () => {
+      unsubs.forEach(fn => fn());
+      unsubs = [];
       me = null;
       document.getElementById("pass").value = "";
       document.getElementById("app").classList.add("hide");
@@ -394,37 +453,42 @@
         const img = new Image();
         img.onload = () => {
           const cv = document.createElement("canvas");
-          const maxW = 900;
+          const maxW = 640;
           const sc = Math.min(1, maxW / img.width);
           cv.width = img.width * sc;
           cv.height = img.height * sc;
           cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-          photoData = cv.toDataURL("image/jpeg", 0.72);
+          photoData = cv.toDataURL("image/jpeg", 0.55);
         };
         img.src = ev.target.result;
       };
       r.readAsDataURL(f);
     });
 
-    document.getElementById("btn-post").addEventListener("click", () => {
+    document.getElementById("btn-post").addEventListener("click", async () => {
       const txt = document.getElementById("post-txt").value.trim();
       if (!txt && !photoData) return;
-      db.posts.unshift({
-        id: Date.now(),
+      const item = {
         by: me,
         txt,
-        img: photoData,
-        at: new Date().toLocaleString("pt-BR")
-      });
+        img: photoData || null,
+        at: new Date().toLocaleString("pt-BR"),
+        createdAt: Date.now()
+      };
+      if (db && firestoreOps) {
+        await firestoreOps.addDoc(firestoreOps.collection(db, "barraco_posts"), item);
+      } else {
+        posts.unshift({ id: String(Date.now()), ...item });
+        saveLocal();
+        renderFeed();
+      }
       document.getElementById("post-txt").value = "";
       document.getElementById("post-img").value = "";
       document.getElementById("post-img-name").textContent = "Sem foto";
       photoData = null;
-      saveDB();
-      renderFeed();
     });
 
-    document.getElementById("btn-debt").addEventListener("click", () => {
+    document.getElementById("btn-debt").addEventListener("click", async () => {
       const desc = document.getElementById("d-desc").value.trim();
       const val = parseFloat(document.getElementById("d-val").value);
       const cat = document.getElementById("d-cat").value;
@@ -432,174 +496,32 @@
       const to = document.getElementById("d-to").value;
       if (!desc || isNaN(val) || val <= 0 || from === to) return;
 
-      db.debts.unshift({
-        id: Date.now(),
-        desc,
-        val,
-        cat,
-        from,
-        to,
-        paid: false,
-        method: null,
-        by: me,
-        paidBy: null,
-        at: new Date().toLocaleString("pt-BR")
-      });
+      const item = {
+        desc, val, cat, from, to,
+        paid: false, method: null, by: me, paidBy: null,
+        at: new Date().toLocaleString("pt-BR"),
+        createdAt: Date.now()
+      };
+      if (db && firestoreOps) {
+        await firestoreOps.addDoc(firestoreOps.collection(db, "barraco_debts"), item);
+      } else {
+        debts.unshift({ id: String(Date.now()), ...item });
+        saveLocal();
+        renderSummary();
+        renderDebts();
+      }
       document.getElementById("d-desc").value = "";
       document.getElementById("d-val").value = "";
-      saveDB();
-      renderSummary();
-      renderDebts();
     });
 
-    window.payDebt = function(id, method) {
-      const d = db.debts.find(x => x.id === id);
-      if (!d) return;
-      d.paid = true;
-      d.method = method;
-      d.paidBy = me;
-      d.paidAt = new Date().toLocaleString("pt-BR");
-      saveDB();
-      renderSummary();
-      renderDebts();
-    };
-
-    window.reopenDebt = function(id) {
-      const d = db.debts.find(x => x.id === id);
-      if (!d) return;
-      d.paid = false;
-      d.method = null;
-      d.paidBy = null;
-      saveDB();
-      renderSummary();
-      renderDebts();
-    };
-
-    window.delDebt = function(id) {
-      db.debts = db.debts.filter(x => x.id !== id);
-      saveDB();
-      renderSummary();
-      renderDebts();
-    };
-
-    window.delPost = function(id) {
-      db.posts = db.posts.filter(x => x.id !== id);
-      saveDB();
-      renderFeed();
-    };
-
-    document.getElementById("btn-note").addEventListener("click", () => {
-      const txt = document.getElementById("note-txt").value.trim();
-      if (!txt) return;
-      db.notes.unshift({
-        id: Date.now(),
-        by: me,
-        txt,
-        at: new Date().toLocaleString("pt-BR")
-      });
-      document.getElementById("note-txt").value = "";
-      saveDB();
-      renderNotes();
-    });
-
-    window.delNote = function(id) {
-      db.notes = db.notes.filter(x => x.id !== id);
-      saveDB();
-      renderNotes();
-    };
-
-    function renderSummary() {
-      const bal = { Sata: 0, Leandro: 0, Welinton: 0 };
-      db.debts.forEach(d => {
-        if (!d.paid) {
-          bal[d.from] -= Number(d.val);
-          bal[d.to] += Number(d.val);
-        }
-      });
-      document.getElementById("summary").innerHTML = MEMBERS.map(m => {
-        const v = bal[m];
-        const cls = v > 0.01 ? "pos" : v < -0.01 ? "neg" : "zero";
-        return `<div class="stat"><div class="n">${m}</div><div class="v ${cls}">${v > 0 ? "+" : ""}${money(v)}</div></div>`;
-      }).join("");
-    }
-
-    function renderFeed() {
-      const el = document.getElementById("feed-list");
-      if (!db.posts.length) {
-        el.innerHTML = `<div class="card empty">Nenhum post ainda.</div>`;
-        return;
+    window.payDebt = async (id, method) => {
+      if (db && firestoreOps) {
+        await firestoreOps.updateDoc(firestoreOps.doc(db, "barraco_debts", id), { paid: true, method, paidBy: me });
+      } else {
+        const d = debts.find(x => x.id === id);
+        if (d) { d.paid = true; d.method = method; d.paidBy = me; saveLocal(); renderSummary(); renderDebts(); }
       }
-      el.innerHTML = db.posts.map(p => `
-        <div class="card">
-          <div class="post-top">
-            <div><span class="who">${p.by}</span> <span class="when">• ${p.at}</span></div>
-            <button type="button" class="btn-mini err-btn" onclick="delPost(${p.id})">X</button>
-          </div>
-          ${p.txt ? `<div class="txt">${esc(p.txt)}</div>` : ""}
-          ${p.img ? `<img class="img-post" src="${p.img}" alt="" />` : ""}
-        </div>
-      `).join("");
-    }
-
-    function renderDebts() {
-      const el = document.getElementById("debt-list");
-      const list = db.debts.filter(d => {
-        if (filterMode === "pend") return !d.paid;
-        if (filterMode === "paid") return d.paid;
-        return true;
-      });
-      if (!list.length) {
-        el.innerHTML = `<div class="card empty">Nada aqui.</div>`;
-        return;
-      }
-      el.innerHTML = list.map(d => `
-        <div class="debt">
-          <div class="debt-top">
-            <div class="debt-title">${esc(d.desc)}</div>
-            <div class="debt-amt ${d.paid ? "paid" : ""}">${money(d.val)}</div>
-          </div>
-          <div class="debt-info">
-            <span class="tag">${d.cat}</span>
-            <span class="tag ${d.paid ? "ok" : "pend"}">${d.paid ? "Pago • " + d.method : "Pendente"}</span><br/>
-            <strong>${d.from}</strong> → <strong>${d.to}</strong> • ${d.at}
-            ${d.paid && d.paidBy ? `<br/>Baixa: <strong>${d.paidBy}</strong>` : ""}
-          </div>
-          <div class="acts">
-            ${!d.paid ? `
-              <button type="button" class="btn-mini ok-btn" onclick="payDebt(${d.id}, 'Pix')">Confirmar Pix</button>
-              <button type="button" class="btn-mini warn-btn" onclick="payDebt(${d.id}, 'Dinheiro')">Baixa Dinheiro</button>
-            ` : `
-              <button type="button" class="btn-mini" onclick="reopenDebt(${d.id})">Reabrir</button>
-            `}
-            <button type="button" class="btn-mini err-btn" onclick="delDebt(${d.id})">Excluir</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderNotes() {
-      const el = document.getElementById("note-list");
-      if (!db.notes.length) {
-        el.innerHTML = `<div class="card empty">Nenhuma anotação.</div>`;
-        return;
-      }
-      el.innerHTML = db.notes.map(n => `
-        <div class="card">
-          <div class="post-top">
-            <div><span class="who">${n.by}</span> <span class="when">• ${n.at}</span></div>
-            <button type="button" class="btn-mini err-btn" onclick="delNote(${n.id})">X</button>
-          </div>
-          <div class="txt">${esc(n.txt)}</div>
-        </div>
-      `).join("");
-    }
-
-    function render() {
-      renderSummary();
-      renderFeed();
-      renderDebts();
-      renderNotes();
-    }
-  </script>
-</body>
-</html>
+    };
+    window.reopenDebt = async (id) => {
+      if (db && firestoreOps) {
+        await firestoreOps.updateDoc(firestoreOps.doc(db, "barraco_debts", id), { paid: false, meth
