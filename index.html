@@ -1,507 +1,273 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BarracoNet</title>
   <style>
-    :root {
-      --bg: #090d14;
-      --card: #111827;
-      --card-2: #182234;
-      --line: #26344d;
-      --text: #eef4ff;
-      --muted: #8fa3c2;
-      --cyan: #00e5ff;
-      --violet: #7c4dff;
-      --ok: #00e676;
-      --warn: #ffd54f;
-      --err: #ff5252;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
-    button, input, select, textarea { font: inherit; color: inherit; }
-
-    #login {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at top, #172742 0%, #090d14 70%);
-    }
-    .box {
-      width: 100%;
-      max-width: 390px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 24px 20px;
-    }
-    .logo-big {
-      text-align: center;
-      font-size: 2rem;
-      font-weight: 900;
-      background: linear-gradient(90deg, var(--cyan), var(--violet));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 18px;
-    }
-    .users { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .u-btn {
-      background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      padding: 12px 6px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .u-btn.on { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
-    .inp, select, textarea {
-      width: 100%;
-      background: #0c121d;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 11px 12px;
-      outline: none;
-    }
-    .inp:focus, select:focus, textarea:focus { border-color: var(--cyan); }
-    textarea { min-height: 76px; resize: vertical; }
-    .btn {
-      width: 100%;
-      border: none;
-      border-radius: 11px;
-      padding: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      background: linear-gradient(90deg, var(--cyan), var(--violet));
-      color: #061018;
-    }
-    .btn-mini {
-      width: auto;
-      padding: 7px 11px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1px solid var(--line);
-      background: var(--card-2);
-    }
-    .ok-btn { border-color: var(--ok); color: var(--ok); background: rgba(0,230,118,.12); }
-    .warn-btn { border-color: var(--warn); color: var(--warn); background: rgba(255,213,79,.12); }
-    .err-btn { border-color: var(--err); color: var(--err); background: rgba(255,82,82,.12); }
-    .err-msg { color: var(--err); text-align: center; font-size: 0.84rem; min-height: 20px; margin-top: 8px; }
-
-    .top {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(9,13,20,.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--line);
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .top-logo { font-weight: 900; color: var(--cyan); font-size: 1.15rem; }
-    .sync-dot { font-size: 0.72rem; color: var(--warn); margin-left: 8px; }
-    .top-right { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
-
-    .wrap { max-width: 680px; margin: 0 auto; padding: 14px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-    .card h3 { font-size: 0.98rem; margin-bottom: 10px; }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
-    .stat .n { font-size: 0.78rem; color: var(--muted); }
-    .stat .v { font-size: 0.96rem; font-weight: 800; margin-top: 3px; }
-    .pos { color: var(--ok); }
-    .neg { color: var(--err); }
-    .zero { color: var(--text); }
-
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .chip {
-      background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 8px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .chip.on { border-color: var(--cyan); color: var(--cyan); }
-
-    .photo-bar { display: flex; align-items: center; gap: 8px; margin: 8px 0 10px; }
-    .photo-lbl { background: var(--card-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; font-size: 0.82rem; cursor: pointer; }
-    .photo-name { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .post-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .who { font-weight: 800; color: var(--cyan); }
-    .when { font-size: 0.75rem; color: var(--muted); }
-    .txt { white-space: pre-wrap; line-height: 1.42; font-size: 0.94rem; }
-    .img-post { width: 100%; max-height: 380px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; }
-
-    .debt { background: #0d131f; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-    .debt-top { display: flex; justify-content: space-between; gap: 8px; }
-    .debt-title { font-weight: 800; }
-    .debt-amt { font-weight: 900; color: var(--warn); white-space: nowrap; }
-    .debt-amt.paid { color: var(--ok); }
-    .debt-info { font-size: 0.82rem; color: var(--muted); margin: 6px 0 8px; line-height: 1.4; }
-    .tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); margin-right: 4px; }
-    .tag.ok { border-color: rgba(0,230,118,.45); color: var(--ok); background: rgba(0,230,118,.1); }
-    .tag.pend { border-color: rgba(255,213,79,.45); color: var(--warn); background: rgba(255,213,79,.1); }
-    .acts { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    .nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      background: rgba(17,24,39,.97);
-      border-top: 1px solid var(--line);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .nav button { background: none; border: none; color: var(--muted); padding: 13px 6px; font-weight: 800; font-size: 0.84rem; cursor: pointer; }
-    .nav button.on { color: var(--cyan); border-top: 2px solid var(--cyan); }
-    .hide { display: none !important; }
-    .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 18px; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #090d14; color: #eef4ff; }
+    .box { max-width: 390px; margin: 48px auto; background: #111827; border: 1px solid #26344d; border-radius: 16px; padding: 20px; }
+    .users { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .u-btn { padding: 12px 6px; border-radius: 10px; border: 1px solid #26344d; background: #182234; color: #eef4ff; font-weight: 700; cursor: pointer; }
+    .u-btn.on { border-color: #00e5ff; color: #00e5ff; }
+    input, textarea, select { width: 100%; box-sizing: border-box; padding: 11px; border-radius: 10px; border: 1px solid #26344d; background: #0c121d; color: #eef4ff; margin-bottom: 10px; }
+    .btn { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-weight: 800; background: #00e5ff; color: #061018; cursor: pointer; }
+    .err { color: #ff5252; min-height: 20px; margin-top: 8px; text-align: center; }
+    .hide { display: none; }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 14px 14px 80px; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #26344d; background: #111827; position: sticky; top: 0; }
+    .card { background: #111827; border: 1px solid #26344d; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); background: #111827; border-top: 1px solid #26344d; }
+    .nav button { padding: 13px; border: 0; background: none; color: #8fa3c2; font-weight: 700; cursor: pointer; }
+    .nav button.on { color: #00e5ff; border-top: 2px solid #00e5ff; }
+    .mini { padding: 6px 10px; border-radius: 8px; border: 1px solid #26344d; background: #182234; color: #eef4ff; cursor: pointer; margin-right: 6px; }
   </style>
 </head>
 <body>
-
-  <section id="login">
-    <div class="box">
-      <div class="logo-big">BarracoNet</div>
-      <div class="field">
-        <label>Entrar como</label>
-        <div class="users" id="users">
-          <button type="button" class="u-btn on" data-u="Sata">Sata</button>
-          <button type="button" class="u-btn" data-u="Leandro">Leandro</button>
-          <button type="button" class="u-btn" data-u="Welinton">Welinton</button>
-        </div>
-      </div>
-      <div class="field">
-        <label for="pass">Senha</label>
-        <input id="pass" class="inp" type="password" placeholder="Digite a senha" autocomplete="off" />
-      </div>
-      <button type="button" class="btn" id="btn-login">Entrar</button>
-      <div id="err" class="err-msg"></div>
+  <section id="login" class="box">
+    <h2 style="text-align:center;color:#00e5ff;margin-top:0">BarracoNet</h2>
+    <div>Entrar como</div>
+    <div class="users">
+      <button type="button" id="u-Sata" class="u-btn on" onclick="pickUser('Sata')">Sata</button>
+      <button type="button" id="u-Leandro" class="u-btn" onclick="pickUser('Leandro')">Leandro</button>
+      <button type="button" id="u-Welinton" class="u-btn" onclick="pickUser('Welinton')">Welinton</button>
     </div>
+    <input id="pass" type="password" placeholder="Digite a senha" autocomplete="off" />
+    <button type="button" class="btn" onclick="doLogin()">Entrar</button>
+    <div id="err" class="err"></div>
   </section>
 
   <div id="app" class="hide">
     <header class="top">
-      <div><span class="top-logo">BarracoNet</span><span class="sync-dot" id="sync-status">● local</span></div>
-      <div class="top-right">
+      <strong style="color:#00e5ff">BarracoNet</strong>
+      <div>
         <span id="me"></span>
-        <button type="button" class="btn-mini" id="btn-out">Sair</button>
+        <button type="button" class="mini" onclick="doLogout()">Sair</button>
       </div>
     </header>
 
     <main class="wrap">
-      <div class="grid-3" id="summary"></div>
+      <div class="card" id="summary"></div>
 
       <section id="tab-feed">
         <div class="card">
-          <h3>Novo post</h3>
-          <textarea id="post-txt" placeholder="Escreva algo ou mande foto..."></textarea>
-          <div class="photo-bar">
-            <label class="photo-lbl" for="post-img">Foto</label>
-            <input id="post-img" type="file" accept="image/*" class="hide" />
-            <span id="post-img-name" class="photo-name">Sem foto</span>
-          </div>
-          <button type="button" class="btn" id="btn-post">Publicar</button>
+          <textarea id="post-txt" placeholder="Escreva algo..."></textarea>
+          <input id="post-img" type="file" accept="image/*" />
+          <button type="button" class="btn" onclick="addPost()">Publicar</button>
         </div>
         <div id="feed-list"></div>
       </section>
 
       <section id="tab-wallet" class="hide">
         <div class="card">
-          <h3>Lançar cobrança / dívida</h3>
-          <div class="field">
-            <label>Descrição</label>
-            <input id="d-desc" class="inp" placeholder="Ex: Aluguel, Pedido, Empréstimo" />
-          </div>
-          <div class="row-2">
-            <div class="field">
-              <label>Valor (R$)</label>
-              <input id="d-val" class="inp" type="number" step="0.01" min="0.01" placeholder="0.00" />
-            </div>
-            <div class="field">
-              <label>Categoria</label>
-              <select id="d-cat">
-                <option value="Administração">Administração</option>
-                <option value="Pedido">Pedido</option>
-                <option value="Empréstimo">Empréstimo</option>
-              </select>
-            </div>
-          </div>
-          <div class="row-2">
-            <div class="field">
-              <label>Quem deve</label>
-              <select id="d-from">
-                <option value="Leandro">Leandro</option>
-                <option value="Welinton">Welinton</option>
-                <option value="Sata">Sata</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Pagar para</label>
-              <select id="d-to">
-                <option value="Sata">Sata</option>
-                <option value="Leandro">Leandro</option>
-                <option value="Welinton">Welinton</option>
-              </select>
-            </div>
-          </div>
-          <button type="button" class="btn" id="btn-debt">Salvar</button>
+          <input id="d-desc" placeholder="Descrição (ex: Aluguel, Pedido)" />
+          <input id="d-val" type="number" step="0.01" placeholder="Valor (R$)" />
+          <select id="d-cat">
+            <option value="Administração">Administração</option>
+            <option value="Pedido">Pedido</option>
+            <option value="Empréstimo">Empréstimo</option>
+          </select>
+          <select id="d-from">
+            <option value="Leandro">Leandro deve</option>
+            <option value="Welinton">Welinton deve</option>
+            <option value="Sata">Sata deve</option>
+          </select>
+          <select id="d-to">
+            <option value="Sata">Pagar para Sata</option>
+            <option value="Leandro">Pagar para Leandro</option>
+            <option value="Welinton">Pagar para Welinton</option>
+          </select>
+          <button type="button" class="btn" onclick="addDebt()">Salvar dívida</button>
         </div>
-
-        <div class="row-3" id="filters">
-          <button type="button" class="chip on" data-f="all">Todos</button>
-          <button type="button" class="chip" data-f="pend">Pendentes</button>
-          <button type="button" class="chip" data-f="paid">Pagos</button>
-        </div>
-
         <div id="debt-list"></div>
       </section>
 
       <section id="tab-notes" class="hide">
         <div class="card">
-          <h3>Nova anotação</h3>
-          <div class="field">
-            <textarea id="note-txt" placeholder="Anotação da casa..."></textarea>
-          </div>
-          <button type="button" class="btn" id="btn-note">Salvar anotação</button>
+          <textarea id="note-txt" placeholder="Nova anotação..."></textarea>
+          <button type="button" class="btn" onclick="addNote()">Salvar nota</button>
         </div>
         <div id="note-list"></div>
       </section>
     </main>
 
     <nav class="nav">
-      <button type="button" class="on" data-tab="feed">Feed</button>
-      <button type="button" data-tab="wallet">Carteira</button>
-      <button type="button" class="btn-tab" data-tab="notes">Notas</button>
+      <button type="button" id="n-feed" class="on" onclick="showTab('feed')">Feed</button>
+      <button type="button" id="n-wallet" onclick="showTab('wallet')">Carteira</button>
+      <button type="button" id="n-notes" onclick="showTab('notes')">Notas</button>
     </nav>
   </div>
 
   <script>
-    (function () {
-      const PASS = "jeansata";
-      const MEMBERS = ["Sata", "Leandro", "Welinton"];
-      const LOCAL_KEY = "barraconet_live_v1";
+    var PASS = "jeansata";
+    var KEY = "barraconet_safe_v1";
+    var picked = "Sata";
+    var me = null;
+    var db = { posts: [], debts: [], notes: [] };
 
-      // Preencha aqui apenas quando quiser sincronização na nuvem (Firebase Firestore)
-      const FIREBASE_CONFIG = {
-        apiKey: "SUA_API_KEY",
-        authDomain: "SEU_PROJETO.firebaseapp.com",
-        projectId: "SEU_PROJETO",
-        storageBucket: "SEU_PROJETO.appspot.com",
-        messagingSenderId: "SEU_SENDER_ID",
-        appId: "SEU_APP_ID"
-      };
-
-      const hasFirebase =
-        FIREBASE_CONFIG.apiKey &&
-        !FIREBASE_CONFIG.apiKey.startsWith("SUA_") &&
-        FIREBASE_CONFIG.projectId &&
-        !FIREBASE_CONFIG.projectId.startsWith("SEU_");
-
-      let pickedUser = "Sata";
-      let me = null;
-      let photoData = null;
-      let filterMode = "all";
-      let posts = [];
-      let debts = [];
-      let notes = [];
-      let unsubs = [];
-      let cloud = null;
-
-      function loadLocal() {
-        try {
-          const raw = localStorage.getItem(LOCAL_KEY);
-          if (raw) {
-            const p = JSON.parse(raw);
-            posts = Array.isArray(p.posts) ? p.posts : [];
-            debts = Array.isArray(p.debts) ? p.debts : [];
-            notes = Array.isArray(p.notes) ? p.notes : [];
-          }
-        } catch (e) {}
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        db.posts = parsed.posts || [];
+        db.debts = parsed.debts || [];
+        db.notes = parsed.notes || [];
       }
+    } catch (e) {}
 
-      function saveLocal() {
-        try {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify({ posts, debts, notes }));
-        } catch (e) {}
-      }
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+    }
 
-      function money(n) {
-        return Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-      }
-      function esc(s) {
-        return String(s || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
-      function setSyncLabel(text, color) {
-        const el = document.getElementById("sync-status");
-        if (!el) return;
-        el.textContent = text;
-        el.style.color = color;
-      }
-
-      // Seleção de usuário (sempre funciona)
-      document.querySelectorAll(".u-btn").forEach(function (b) {
-        b.addEventListener("click", function () {
-          document.querySelectorAll(".u-btn").forEach(function (x) { x.classList.remove("on"); });
-          b.classList.add("on");
-          pickedUser = b.getAttribute("data-u");
-        });
+    function pickUser(name) {
+      picked = name;
+      ["Sata", "Leandro", "Welinton"].forEach(function (n) {
+        var el = document.getElementById("u-" + n);
+        if (el) el.className = "u-btn" + (n === name ? " on" : "");
       });
+    }
 
-      function startSync() {
-        unsubs.forEach(function (fn) { try { fn(); } catch (e) {} });
-        unsubs = [];
-
-        if (!cloud) {
-          loadLocal();
-          setSyncLabel("● local", "var(--warn)");
-          renderAll();
-          return;
-        }
-
-        try {
-          const { db, fs } = cloud;
-          setSyncLabel("● ao vivo", "var(--ok)");
-
-          unsubs.push(fs.onSnapshot(fs.query(fs.collection(db, "barraco_posts"), fs.orderBy("createdAt", "desc")), function (snap) {
-            posts = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-            renderFeed();
-          }, function () { setSyncLabel("● erro nuvem", "var(--err)"); }));
-
-          unsubs.push(fs.onSnapshot(fs.query(fs.collection(db, "barraco_debts"), fs.orderBy("createdAt", "desc")), function (snap) {
-            debts = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-            renderSummary();
-            renderDebts();
-          }, function () { setSyncLabel("● erro nuvem", "var(--err)"); }));
-
-          unsubs.push(fs.onSnapshot(fs.query(fs.collection(db, "barraco_notes"), fs.orderBy("createdAt", "desc")), function (snap) {
-            notes = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-            renderNotes();
-          }, function () { setSyncLabel("● erro nuvem", "var(--err)"); }));
-        } catch (e) {
-          loadLocal();
-          setSyncLabel("● local", "var(--warn)");
-          renderAll();
-        }
+    function doLogin() {
+      var p = (document.getElementById("pass").value || "").trim();
+      var err = document.getElementById("err");
+      if (p !== PASS) {
+        err.textContent = "Senha incorreta.";
+        return;
       }
+      err.textContent = "";
+      me = picked;
+      document.getElementById("me").textContent = me;
+      document.getElementById("login").className = "box hide";
+      document.getElementById("app").className = "";
+      renderAll();
+    }
 
-      function login() {
-        const p = (document.getElementById("pass").value || "").trim();
-        const err = document.getElementById("err");
-        if (p !== PASS) {
-          err.textContent = "Senha inválida.";
-          return;
-        }
-        err.textContent = "";
-        me = pickedUser;
-        document.getElementById("me").textContent = me;
-        document.getElementById("login").classList.add("hide");
-        document.getElementById("app").classList.remove("hide");
-        startSync();
-      }
+    function doLogout() {
+      me = null;
+      document.getElementById("pass").value = "";
+      document.getElementById("app").className = "hide";
+      document.getElementById("login").className = "box";
+    }
 
-      document.getElementById("btn-login").addEventListener("click", login);
-      document.getElementById("pass").addEventListener("keydown", function (e) {
-        if (e.key === "Enter") login();
+    function showTab(tab) {
+      ["feed", "wallet", "notes"].forEach(function (t) {
+        document.getElementById("tab-" + t).className = t === tab ? "" : "hide";
+        document.getElementById("n-" + t).className = t === tab ? "on" : "";
       });
+    }
 
-      document.getElementById("btn-out").addEventListener("click", function () {
-        unsubs.forEach(function (fn) { try { fn(); } catch (e) {} });
-        unsubs = [];
-        me = null;
-        document.getElementById("pass").value = "";
-        document.getElementById("app").classList.add("hide");
-        document.getElementById("login").classList.remove("hide");
-      });
+    function addPost() {
+      var txt = (document.getElementById("post-txt").value || "").trim();
+      var fileInput = document.getElementById("post-img");
+      var file = fileInput.files && fileInput.files[0];
+      if (!txt && !file) return;
 
-      document.querySelectorAll(".nav button").forEach(function (b) {
-        b.addEventListener("click", function () {
-          const t = b.getAttribute("data-tab");
-          document.querySelectorAll(".nav button").forEach(function (x) { x.classList.remove("on"); });
-          b.classList.add("on");
-          ["feed", "wallet", "notes"].forEach(function (k) {
-            document.getElementById("tab-" + k).classList.toggle("hide", k !== t);
-          });
-        });
-      });
-
-      document.querySelectorAll("#filters .chip").forEach(function (c) {
-        c.addEventListener("click", function () {
-          document.querySelectorAll("#filters .chip").forEach(function (x) { x.classList.remove("on"); });
-          c.classList.add("on");
-          filterMode = c.getAttribute("data-f");
-          renderDebts();
-        });
-      });
-
-      document.getElementById("post-img").addEventListener("change", function (e) {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
-        document.getElementById("post-img-name").textContent = f.name;
-        const r = new FileReader();
-        r.onload = function (ev) {
-          const img = new Image();
-          img.onload = function () {
-            const cv = document.createElement("canvas");
-            const maxW = 640;
-            const sc = Math.min(1, maxW / img.width);
-            cv.width = img.width * sc;
-            cv.height = img.height * sc;
-            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-            photoData = cv.toDataURL("image/jpeg", 0.55);
-          };
-          img.src = ev.target.result;
-        };
-        r.readAsDataURL(f);
-      });
-
-      document.getElementById("btn-post").addEventListener("click", async function () {
-        const txt = (document.getElementById("post-txt").value || "").trim();
-        if (!txt && !photoData) return;
-        const item = { by: me, txt: txt, img: photoData || null, at: new Date().toLocaleString("pt-BR"), createdAt: Date.now() };
-        if (cloud) {
-          await cloud.fs.addDoc(cloud.fs.collection(cloud.db, "barraco_posts"), item);
-        } else {
-          posts.unshift(Object.assign({ id: String(Date.now()) }, item));
-          saveLocal();
-          renderFeed();
-        }
+      function pushPost(imgData) {
+        db.posts.unshift({ id: Date.now(), by: me, txt: txt, img: imgData || null, at: new Date().toLocaleString("pt-PT") });
+        save();
         document.getElementById("post-txt").value = "";
-        document.getElementById("post-img").value = "";
-        document.getElementById("post-img-name").textContent = "Sem foto";
-        photoData = null;
-      });
+        fileInput.value = "";
+        renderFeed();
+      }
 
-      document.getElementById("btn-debt").addEventListener("click", async function () {
-        const desc = (document.getElementById("d-desc").value || "").trim();
-        const val = parseFloat(document.getElementById("d-val").value);
-        const cat = document.getElementById("d-cat").value;
-        const from = document.getElementById("d-from").value;
-        const to = document.getElementById("d-to").value;
-        if (!desc || isNaN(val) || val <= 0 || from === to) return;
-        const item = { desc: desc, val: val, cat: cat, from: from, to: to, paid: false, method: null, by: me, paidBy: null, at: new Date().toLocaleString("pt-BR"), createdAt: Date.now() };
-        if (cloud) {
-          await cloud.fs.addDoc(cloud.fs.collection(cloud.db, "barraco_debts"), item);
-        } else {
-          debts.unshift(Object.assign({ id: String(Date.now()) }, item));
-          saveLocal();
-          renderSumm
+      if (!file) return pushPost(null);
+      var r = new FileReader();
+      r.onload = function (ev) { pushPost(ev.target.result); };
+      r.readAsDataURL(file);
+    }
+
+    function delPost(id) {
+      db.posts = db.posts.filter(function (x) { return x.id !== id; });
+      save();
+      renderFeed();
+    }
+
+    function addDebt() {
+      var desc = (document.getElementById("d-desc").value || "").trim();
+      var val = parseFloat(document.getElementById("d-val").value);
+      var cat = document.getElementById("d-cat").value;
+      var from = document.getElementById("d-from").value;
+      var to = document.getElementById("d-to").value;
+      if (!desc || isNaN(val) || val <= 0 || from === to) return;
+      db.debts.unshift({ id: Date.now(), desc: desc, val: val, cat: cat, from: from, to: to, paid: false, method: null, paidBy: null });
+      save();
+      document.getElementById("d-desc").value = "";
+      document.getElementById("d-val").value = "";
+      renderSummary();
+      renderDebts();
+    }
+
+    function payDebt(id, method) {
+      var d = db.debts.find(function (x) { return x.id === id; });
+      if (!d) return;
+      d.paid = true;
+      d.method = method;
+      d.paidBy = me;
+      save();
+      renderSummary();
+      renderDebts();
+    }
+
+    function delDebt(id) {
+      db.debts = db.debts.filter(function (x) { return x.id !== id; });
+      save();
+      renderSummary();
+      renderDebts();
+    }
+
+    function addNote() {
+      var txt = (document.getElementById("note-txt").value || "").trim();
+      if (!txt) return;
+      db.notes.unshift({ id: Date.now(), by: me, txt: txt, at: new Date().toLocaleString("pt-PT") });
+      save();
+      document.getElementById("note-txt").value = "";
+      renderNotes();
+    }
+
+    function delNote(id) {
+      db.notes = db.notes.filter(function (x) { return x.id !== id; });
+      save();
+      renderNotes();
+    }
+
+    function renderSummary() {
+      var bal = { Sata: 0, Leandro: 0, Welinton: 0 };
+      db.debts.forEach(function (d) {
+        if (!d.paid) { bal[d.from] -= Number(d.val); bal[d.to] += Number(d.val); }
+      });
+      document.getElementById("summary").innerHTML =
+        "Sata: <strong>" + bal.Sata.toFixed(2) + "</strong> | " +
+        "Leandro: <strong>" + bal.Leandro.toFixed(2) + "</strong> | " +
+        "Welinton: <strong>" + bal.Welinton.toFixed(2) + "</strong>";
+    }
+
+    function renderFeed() {
+      document.getElementById("feed-list").innerHTML = db.posts.map(function (p) {
+        return '<div class="card"><div><strong>' + p.by + '</strong> • ' + p.at + ' <button class="mini" onclick="delPost(' + p.id + ')">X</button></div>' +
+          (p.txt ? '<p>' + p.txt + '</p>' : '') +
+          (p.img ? '<img src="' + p.img + '" style="max-width:100%;border-radius:8px" />' : '') + '</div>';
+      }).join("");
+    }
+
+    function renderDebts() {
+      document.getElementById("debt-list").innerHTML = db.debts.map(function (d) {
+        return '<div class="card"><strong>' + d.desc + '</strong> — R$ ' + Number(d.val).toFixed(2) +
+          '<div>' + d.from + ' → ' + d.to + ' (' + d.cat + ')</div>' +
+          '<div>Status: ' + (d.paid ? 'Pago (' + d.method + ' por ' + d.paidBy + ')' : 'Pendente') + '</div>' +
+          (!d.paid
+            ? '<button class="mini" onclick="payDebt(' + d.id + ',\'Pix\')">Confirmar Pix</button><button class="mini" onclick="payDebt(' + d.id + ',\'Dinheiro\')">Baixa Dinheiro</button>'
+            : '') +
+          '<button class="mini" onclick="delDebt(' + d.id + ')">Excluir</button></div>';
+      }).join("");
+    }
+
+    function renderNotes() {
+      document.getElementById("note-list").innerHTML = db.notes.map(function (n) {
+        return '<div class="card"><strong>' + n.by + '</strong> • ' + n.at + ' <button class="mini" onclick="delNote(' + n.id + ')">X</button><p>' + n.txt + '</p></div>';
+      }).join("");
+    }
+
+    function renderAll() { renderSummary(); renderFeed(); renderDebts(); renderNotes(); }
+  </script>
+</body>
+</html>
